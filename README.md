@@ -1,6 +1,24 @@
-﻿# Taskboard · Quản lý công việc nhóm
+# Taskboard · Quản lý công việc nhóm
 
-Project giữa kỳ CKA 2026: React/Vite, Express, PostgreSQL và Kubernetes kubeadm (1 control plane + 2 worker).
+Project cuối kỳ môn Cloud Computing (triển khai trên cụm Kubernetes 1 control plane + 2 worker trên Azure).
+
+## Thành viên nhóm
+
+| STT | Họ và tên | MSSV | Vai trò |
+|---|---|---|---|
+| 1 | Phú Đức Quý |23110322 |Trưởng nhóm |
+| 2 | Hoàng Hiển Vinh |23110233 |Thành viên |
+| 3 | Nguyễn Duy Khánh |23110182 |Thành viên |
+
+## Sơ đồ kiến trúc & Công nghệ
+
+![Kiến trúc hệ thống](docs/architecture.png)
+
+- **Frontend:** React, Vite
+- **Backend:** Node.js 24, Express
+- **Database:** PostgreSQL (lưu trữ bền vững qua PersistentVolumeClaim trên Kubernetes; local dùng SQLite)
+- **Cloud & Hạ tầng:** 3 máy ảo Azure (`cp`, `worker1`, `worker2`), Kubernetes (`kubeadm`), Caddy HTTPS Proxy (`https://beegun.site`)
+- **Container & CI/CD:** Docker, Docker Hub, GitHub Actions
 
 ## Chạy local
 
@@ -37,11 +55,37 @@ Local bỏ qua test PostgreSQL nếu không có TEST_DATABASE_URL; Docker và CI
 
 ## Docker và triển khai
 
+- [Kết quả kiểm thử sau triển khai (T1–T7)](docs/test-results.md)
 - [Nâng cấp v2, tạo admin và ma trận quyền](docs/V2.md)
 - [Docker và Docker Hub](docs/docker.md)
 - [Kubernetes](k8s/DEPLOY.md)
 - [HTTPS qua Caddy](k8s/https/README.md)
 - [Bàn giao nhóm](docs/HANDOFF.md)
+
+### Biến môi trường
+
+Xem cấu hình mẫu tại [`.env.example`](.env.example) (không commit file `.env` chứa mật khẩu thật lên Git). Các biến chính:
+- `POSTGRES_PASSWORD`: Mật khẩu kết nối PostgreSQL
+- `IMAGE_PREFIX`: Prefix Docker Hub image
+- `APP_VERSION`: Phiên bản ứng dụng (`v1`, `v2`, ...)
+- `WEB_PORT`: Cổng web
+
+### Xem log & Giám sát trên Kubernetes
+
+```bash
+kubectl logs -n midterm-app -l app=backend --tail=30
+kubectl logs -n midterm-app -l app=caddy --tail=20
+kubectl top nodes
+kubectl top pods -n midterm-app
+```
+
+### Xóa tài nguyên Cloud sau khi chấm
+
+Xóa toàn bộ Resource Group chứa 3 VM, disk, IP tĩnh và mạng trên Azure Portal hoặc bằng Azure CLI:
+
+```bash
+az group delete --name rg-cka-midterm --yes --no-wait
+```
 
 GitHub Actions CI chạy test/build. Workflow Publish Docker Images chạy thủ công, tạo tag sha-<commit>. scripts/deploy.sh chạy trên cp để cập nhật backend trước, frontend sau; scripts/rollback.sh quay về revision trước. Đọc hướng dẫn v2 trước khi chuyển từ bản công khai v1 sang bản có đăng nhập.
 
